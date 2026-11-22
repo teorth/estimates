@@ -1,4 +1,7 @@
+from fractions import Fraction
+
 import pytest
+from sympy import Float, Integer, Rational, Symbol, sqrt as sympy_sqrt
 
 from estimates.main import *
 
@@ -110,3 +113,36 @@ class TestAll(object):
     def test_sympy_simplify_solution(self, capsys):
         sympy_simplify_solution()
         self.proof_complete(capsys)
+
+    @pytest.mark.parametrize("value, expected", [
+        (2, sympy_sqrt(2)),
+        (4, Integer(2)),
+        (Fraction(1, 4), Rational(1, 2)),
+    ])
+    def test_littlewood_paley_sqrt_keeps_numeric_inputs_exact(self, value, expected):
+        from estimates.littlewood_paley import sqrt
+
+        result = sqrt(value)
+        assert result == expected
+        assert not result.has(Float)
+
+    @pytest.mark.parametrize("value, expected", [
+        (-3, sympy_sqrt(10)),
+        (3, sympy_sqrt(10)),
+        (Fraction(3, 4), Rational(5, 4)),
+        (0, Integer(1)),
+    ])
+    def test_littlewood_paley_bracket_keeps_numeric_inputs_exact(self, value, expected):
+        from estimates.littlewood_paley import bracket
+
+        result = bracket(value)
+        assert result == expected
+        assert not result.has(Float)
+
+    def test_littlewood_paley_symbolic_inputs_stay_exact(self):
+        from estimates.littlewood_paley import bracket, sqrt
+
+        x = Symbol("x", real=True)
+        assert sqrt(x) == sympy_sqrt(x)
+        assert bracket(x) == sympy_sqrt(1 + x ** 2)
+        assert not bracket(x).has(Float)
